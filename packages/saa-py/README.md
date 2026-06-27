@@ -142,6 +142,21 @@ def handle(event):
     ...
 ```
 
+Each `@client.on_*` decorator registers a **single-slot handler**, not a fan-out list. Calling the decorator again for the same event replaces the previous handler rather than adding an additional one:
+
+```python
+@client.on_turn_ready
+def first_handler(turn):
+    ...
+
+@client.on_turn_ready
+def second_handler(turn):
+    ...
+# Only second_handler will fire; first_handler is replaced.
+```
+
+If you need multiple handlers for the same event, call them manually from a single registered function.
+
 | decorator             | payload                                                                  | fires when                              |
 | --------------------- | ------------------------------------------------------------------------ | --------------------------------------- |
 | `@on_connected`       | none                                                                        | WebSocket opens                         |
