@@ -159,6 +159,18 @@ export class AttentionClient {
       );
     }
 
+// Validate the token against the broker's /allocate endpoint BEFORE
+    // requesting any media permission. Without this, a user with an
+    // invalid/expired token still sees a mic/camera permission prompt for a
+    // session that was always going to fail (see #36).
+    let resolvedWsUrl: string;
+    try {
+      resolvedWsUrl = await this.resolveWsUrl();
+    } catch (err) {
+      this.started = false;
+      throw err;
+    }
+
     // caller-supplied stream skips getUserMedia; both disabled = no capture
     try {
       if (options.mediaStream) {
@@ -194,8 +206,8 @@ export class AttentionClient {
       }
     }
 
-    try {
-      await this.connectWS();
+try {
+      await this.connectWS(resolvedWsUrl);
     } catch (err) {
       this.teardownMedia();
       this.started = false;
@@ -502,8 +514,8 @@ export class AttentionClient {
     return payload.url;
   }
 
-  private async connectWS(): Promise<void> {
-    const url = await this.resolveWsUrl();
+   private async connectWS(preResolvedUrl?: string): Promise<void> {
+    const url = preResolvedUrl ?? (await this.resolveWsUrl());
     return new Promise((resolve, reject) => {
       const protocols = this.opts.token ? [this.opts.token] : undefined;
       const ws = new WebSocket(url, protocols);
